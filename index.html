@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);color:var(--ink);font:16px/32px system-ui,sans-serif;min-height:100vh}
 main{max-width:560px;margin:0 auto;padding:32px 16px 64px 28px;border-left:2px solid var(--red)}
 h1{font-size:40px;line-height:64px;margin:0}
-input,button{font:inherit;border:2px solid var(--pen);border-radius:6px;background:var(--card);color:var(--ink);padding:8px 12px}
+select,input,button{font:inherit;border:2px solid var(--pen);border-radius:6px;background:var(--card);color:var(--ink);padding:8px 12px}
 form{display:flex;gap:8px;margin:32px 0 16px}
 input{flex:1;min-width:0;font-size:20px}
 button{cursor:pointer}
@@ -34,7 +34,12 @@ form button{background:var(--pen);color:var(--bg);font-weight:700}
 <form id="f"><input id="q" aria-label="Sawaal" placeholder="x^2 - 5x + 6 = 0" autocomplete="off" autocapitalize="off"><button>Hal karo</button></form>
 <div class="ex"><button>2x + 5 = 17</button><button>x^2 - 5x + 6 = 0</button><button>3(x - 2) = x/2 + 4</button><button>(25 + 15) * 3 / 8</button></div>
 <div id="out" aria-live="polite"></div>
-<p style="margin-top:64px">Ye app x wali linear aur quadratic equations aur calculation karta hai. Word problems, geometry aur trigonometry abhi nahi.</p>
+<h2>Geometry aur trigonometry</h2>
+<select id="sel" aria-label="Formula chuno"></select>
+<div id="in"></div>
+<p><button id="go" type="button">Nikalo</button></p>
+<div id="res" aria-live="polite" style="white-space:pre-line"></div>
+<p style="margin-top:64px">Word problems abhi nahi hote.</p>
 </main>
 <script>
 const zero=v=>Math.abs(v)<1e-10;
@@ -98,6 +103,22 @@ function run(){
 document.getElementById('f').onsubmit=e=>{e.preventDefault();run()};
 document.querySelector('.ex').onclick=e=>{if(e.target.tagName=='BUTTON'){q.value=e.target.textContent;run()}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const r4=v=>Number(v.toFixed(4)),rad=a=>a*Math.PI/180;
+const F=[
+['Circle: area aur ghera',['radius r'],r=>`Area = πr² = ${r4(Math.PI*r*r)}\nGhera = 2πr = ${r4(2*Math.PI*r)}`],
+['Rectangle',['lambai l','chaudai b'],(l,b)=>`Area = l × b = ${r4(l*b)}\nPerimeter = 2(l + b) = ${r4(2*(l+b))}`],
+['Triangle: teeno sides (Heron)',['side a','side b','side c'],(a,b,c)=>{if(a+b<=c||a+c<=b||b+c<=a)return'Ye sides triangle nahi banati.';const s=(a+b+c)/2;return`s = (a+b+c)/2 = ${r4(s)}\nArea = √[s(s−a)(s−b)(s−c)] = ${r4(Math.sqrt(s*(s-a)*(s-b)*(s-c)))}`}],
+['Pythagoras: karn nikalo',['base','height'],(a,b)=>`karn = √(base² + height²) = ${r4(Math.hypot(a,b))}`],
+['Cylinder',['radius r','height h'],(r,h)=>`Volume = πr²h = ${r4(Math.PI*r*r*h)}\nKul surface area = 2πr(r + h) = ${r4(2*Math.PI*r*(r+h))}`],
+['Sphere',['radius r'],r=>`Volume = 4/3 πr³ = ${r4(4/3*Math.PI*r**3)}\nSurface area = 4πr² = ${r4(4*Math.PI*r*r)}`],
+['sin, cos, tan',['angle (degree)'],a=>{const c=Math.cos(rad(a));return`sin = ${r4(Math.sin(rad(a)))}\ncos = ${r4(c)}\ntan = ${Math.abs(c)<1e-10?'defined nahi':r4(Math.tan(rad(a)))}`}],
+['Height and distance',['doori d','unnayan kon (degree)'],(d,a)=>a>=90?'Kon 90 se kam hona chahiye.':`height = d × tan θ = ${r4(d*Math.tan(rad(a)))}`]];
+const sel=document.getElementById('sel'),box=document.getElementById('in'),res=document.getElementById('res');
+F.forEach((f,i)=>sel.add(new Option(f[0],i)));
+function fields(){res.textContent='';box.textContent='';F[sel.value][1].forEach(n=>{const e=document.createElement('input');e.type='number';e.step='any';e.placeholder=n;e.setAttribute('aria-label',n);e.style.cssText='display:block;margin-top:8px;width:100%;box-sizing:border-box';box.append(e)})}
+sel.onchange=fields;fields();
+document.getElementById('go').onclick=()=>{const v=[...box.children].map(e=>e.value.trim()===''?NaN:+e.value),angle=sel.value==6;
+  res.textContent=v.some(x=>!Number.isFinite(x)||(!angle&&x<=0))?'Saare khaane sahi number se bharo (0 se bada).':F[sel.value][2](...v)};
 </script>
 </body>
 </html>
